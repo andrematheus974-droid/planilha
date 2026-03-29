@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarrosselLab — Gere Carrosséis Virais Estilo Gibi com IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --amarelo: #FFD700;
+    --verde: #009C3B;
+    --preto: #0a0a0a;
+    --cinza: #1a1a1a;
+    --cinza2: #2a2a2a;
+    --branco: #ffffff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--preto); color: var(--branco); font-family: 'Nunito', sans-serif; overflow-x: hidden; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  @keyframes pulse-border { 0%,100%{box-shadow:0 0 0 0 rgba(255,215,0,0.4)} 50%{box-shadow:0 0 0 16px rgba(255,215,0,0)} }
+  @keyframes bounce-in { 0%{transform:scale(0.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+  @keyframes slide-up { 0%{transform:translateY(40px);opacity:0} 100%{transform:translateY(0);opacity:1} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-6px)} 40%,80%{transform:translateX(6px)} }
+
+  /* ── NAVBAR ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(10,10,10,0.95); backdrop-filter: blur(12px);
+    border-bottom: 2px solid var(--amarelo);
+    padding: 14px 32px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-family: 'Bangers', cursive; font-size: 28px; color: var(--amarelo); letter-spacing: 2px; text-decoration: none; }
+  .logo span { color: var(--branco); }
+  .nav-btn {
+    background: var(--amarelo); color: var(--preto);
+    border: 3px solid var(--preto); border-radius: 8px;
+    padding: 10px 22px; font-family: 'Bangers', cursive;
+    font-size: 18px; letter-spacing: 1px; cursor: pointer;
+    box-shadow: 4px 4px 0 var(--preto); transition: all 0.1s;
+    text-decoration: none; display: inline-block;
+  }
+  .nav-btn:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--preto); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 120px 24px 80px; text-align: center;
+    background: var(--preto);
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background-image: radial-gradient(circle, rgba(255,215,0,0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .hero-badge {
+    display: inline-block; background: rgba(255,215,0,0.1);
+    border: 2px solid rgba(255,215,0,0.4); border-radius: 999px;
+    padding: 8px 20px; font-size: 13px; font-weight: 800;
+    color: var(--amarelo); letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 28px; animation: slide-up 0.6s ease both;
+  }
+  .hero h1 {
+    font-family: 'Bangers', cursive;
+    font-size: clamp(52px, 9vw, 110px);
+    line-height: 0.95; letter-spacing: 3px;
+    color: var(--branco); margin-bottom: 16px;
+    animation: slide-up 0.6s ease 0.1s both;
+  }
+  .hero h1 span { color: var(--amarelo); text-shadow: 4px 4px 0 rgba(0,0,0,0.5); }
+  .hero p {
+    font-size: clamp(16px, 2.5vw, 22px); color: rgba(255,255,255,0.6);
+    max-width: 580px; line-height: 1.6; margin-bottom: 40px;
+    animation: slide-up 0.6s ease 0.2s both;
+  }
+  .hero-btns { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; animation: slide-up 0.6s ease 0.3s both; }
+  .btn-primary {
+    background: var(--amarelo); color: var(--preto);
+    border: 4px solid var(--preto); border-radius: 12px;
+    padding: 18px 40px; font-family: 'Bangers', cursive;
+    font-size: 26px; letter-spacing: 2px; cursor: pointer;
+    box-shadow: 6px 6px 0 var(--preto); transition: all 0.1s;
+    text-decoration: none; display: inline-block;
+    animation: pulse-border 2s infinite;
+  }
+  .btn-primary:hover { transform: translate(-3px,-3px); box-shadow: 9px 9px 0 var(--preto); }
+  .btn-secondary {
+    background: transparent; color: var(--branco);
+    border: 3px solid rgba(255,255,255,0.2); border-radius: 12px;
+    padding: 18px 40px; font-family: 'Bangers', cursive;
+    font-size: 26px; letter-spacing: 2px; cursor: pointer;
+    transition: all 0.2s; text-decoration: none; display: inline-block;
+  }
+  .btn-secondary:hover { border-color: var(--amarelo); color: var(--amarelo); }
+
+  .hero-proof {
+    margin-top: 48px; display: flex; align-items: center; gap: 16px;
+    flex-wrap: wrap; justify-content: center;
+    animation: slide-up 0.6s ease 0.4s both;
+  }
+  .proof-item { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.5); }
+  .proof-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amarelo); }
+
+  /* ── SLIDES PREVIEW ── */
+  .preview-section { padding: 80px 24px; text-align: center; background: var(--cinza); }
+  .section-label { font-family: 'Bangers', cursive; font-size: 14px; letter-spacing: 4px; color: var(--amarelo); text-transform: uppercase; margin-bottom: 12px; }
+  .section-title { font-family: 'Bangers', cursive; font-size: clamp(36px, 6vw, 64px); letter-spacing: 2px; margin-bottom: 48px; }
+  .slides-row { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; justify-content: center; flex-wrap: wrap; }
+  .slide-thumb {
+    width: 200px; height: 250px; flex-shrink: 0;
+    border: 4px solid var(--preto); border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+  .slide-thumb:hover { transform: translateY(-6px) rotate(-1deg); box-shadow: 8px 8px 0 var(--amarelo); }
+  .slide-thumb .th { background: #000; color: var(--amarelo); font-family: 'Bangers', cursive; font-size: 11px; padding: 5px 10px; display: flex; justify-content: space-between; letter-spacing: 1px; }
+  .slide-thumb .body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 10px; }
+  .slide-thumb .em { font-size: 52px; }
+  .slide-thumb .bb { background: #fff; border: 3px solid #000; border-radius: 10px; padding: 8px 12px; font-family: 'Bangers', cursive; font-size: 13px; color: #000; text-align: center; line-height: 1.2; box-shadow: 3px 3px 0 #000; }
+
+  /* ── HOW IT WORKS ── */
+  .how-section { padding: 80px 24px; max-width: 900px; margin: 0 auto; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; margin-top: 48px; }
+  .step {
+    background: var(--cinza); border: 3px solid var(--cinza2);
+    border-radius: 16px; padding: 32px 28px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .step:hover { border-color: var(--amarelo); transform: translateY(-4px); }
+  .step-num { font-family: 'Bangers', cursive; font-size: 64px; color: var(--amarelo); line-height: 1; margin-bottom: 12px; }
+  .step h3 { font-family: 'Bangers', cursive; font-size: 26px; letter-spacing: 1px; margin-bottom: 8px; }
+  .step p { color: rgba(255,255,255,0.5); font-size: 15px; line-height: 1.6; }
+
+  /* ── PRICE ── */
+  .price-section { padding: 80px 24px; text-align: center; background: var(--cinza); }
+  .price-card {
+    max-width: 440px; margin: 48px auto 0;
+    background: var(--preto); border: 4px solid var(--amarelo);
+    border-radius: 20px; padding: 48px 40px;
+    box-shadow: 10px 10px 0 var(--amarelo);
+    animation: float 4s ease-in-out infinite;
+  }
+  .price-tag { font-family: 'Bangers', cursive; font-size: 80px; color: var(--amarelo); line-height: 1; letter-spacing: 2px; }
+  .price-tag span { font-size: 36px; vertical-align: top; margin-top: 12px; display: inline-block; }
+  .price-tag small { font-size: 28px; color: rgba(255,255,255,0.4); }
+  .price-features { list-style: none; margin: 28px 0 36px; text-align: left; display: flex; flex-direction: column; gap: 12px; }
+  .price-features li { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+  .price-features li::before { content: '✦'; color: var(--amarelo); font-size: 14px; flex-shrink: 0; }
+
+  /* ── FAQ ── */
+  .faq-section { padding: 80px 24px; max-width: 700px; margin: 0 auto; }
+  .faq-item { border-bottom: 2px solid var(--cinza2); padding: 24px 0; cursor: pointer; }
+  .faq-q { font-family: 'Bangers', cursive; font-size: 22px; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; }
+  .faq-q span { color: var(--amarelo); font-size: 26px; transition: transform 0.2s; }
+  .faq-a { color: rgba(255,255,255,0.5); font-size: 15px; line-height: 1.7; margin-top: 12px; display: none; }
+  .faq-item.open .faq-a { display: block; }
+  .faq-item.open .faq-q span { transform: rotate(45deg); }
+
+  /* ── FOOTER ── */
+  footer { background: var(--cinza); border-top: 2px solid var(--cinza2); padding: 40px 24px; text-align: center; }
+  footer .logo { display: block; margin-bottom: 12px; }
+  footer p { color: rgba(255,255,255,0.3); font-size: 13px; }
+
+  /* ── LOGIN OVERLAY ── */
+  #login-overlay {
+    display: none; position: fixed; inset: 0; z-index: 2000;
+    background: rgba(0,0,0,0.97); align-items: center; justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+  #login-overlay.show { display: flex; }
+  .login-box {
+    background: var(--cinza); border: 4px solid var(--amarelo);
+    border-radius: 20px; padding: 48px 40px; width: 100%; max-width: 420px;
+    box-shadow: 10px 10px 0 var(--amarelo);
+    animation: bounce-in 0.3s ease both;
+    position: relative;
+  }
+  .login-close {
+    position: absolute; top: 16px; right: 20px;
+    background: none; border: none; color: rgba(255,255,255,0.4);
+    font-size: 28px; cursor: pointer; line-height: 1;
+  }
+  .login-close:hover { color: var(--branco); }
+  .login-box h2 { font-family: 'Bangers', cursive; font-size: 36px; color: var(--amarelo); letter-spacing: 2px; margin-bottom: 8px; }
+  .login-box p { color: rgba(255,255,255,0.5); font-size: 14px; margin-bottom: 28px; line-height: 1.5; }
+  .login-input {
+    width: 100%; background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(255,255,255,0.12); border-radius: 10px;
+    padding: 14px 16px; color: var(--branco); font-size: 16px;
+    font-family: 'Nunito', sans-serif; font-weight: 700;
+    outline: none; margin-bottom: 16px; transition: border-color 0.2s;
+    letter-spacing: 3px;
+  }
+  .login-input:focus { border-color: var(--amarelo); }
+  .login-btn {
+    width: 100%; padding: 16px; border-radius: 10px;
+    border: 3px solid var(--preto); background: var(--amarelo);
+    color: var(--preto); font-family: 'Bangers', cursive;
+    font-size: 24px; letter-spacing: 2px; cursor: pointer;
+    box-shadow: 5px 5px 0 var(--preto); transition: all 0.1s;
+  }
+  .login-btn:hover { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--preto); }
+  .login-error {
+    background: rgba(239,68,68,0.12); border: 2px solid rgba(239,68,68,0.4);
+    border-radius: 8px; padding: 10px 14px; font-size: 13px;
+    color: #fca5a5; font-weight: 800; margin-bottom: 16px; display: none;
+    animation: shake 0.4s ease;
+  }
+  .login-error.show { display: block; }
+  .login-hint { font-size: 12px; color: rgba(255,255,255,0.25); text-align: center; margin-top: 14px; }
+  .login-hint a { color: var(--amarelo); text-decoration: none; }
+
+  /* ── APP (ÁREA DO ASSINANTE) ── */
+  #app { display: none; min-height: 100vh; background: var(--preto); }
+  #app.show { display: block; }
+
+  .app-header {
+    background: var(--amarelo); border-bottom: 4px solid var(--preto);
+    padding: 14px 28px; display: flex; align-items: center; gap: 12;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .app-logo { font-family: 'Bangers', cursive; font-size: 26px; color: var(--preto); letter-spacing: 2px; flex: 1; }
+  .app-logout {
+    background: var(--preto); color: var(--amarelo);
+    border: 2px solid var(--preto); border-radius: 8px;
+    padding: 8px 18px; font-family: 'Bangers', cursive;
+    font-size: 16px; letter-spacing: 1px; cursor: pointer;
+  }
+
+  .app-body { max-width: 680px; margin: 0 auto; padding: 48px 24px; }
+  .app-title { font-family: 'Bangers', cursive; font-size: 48px; color: var(--amarelo); letter-spacing: 3px; text-shadow: 4px 4px 0 rgba(0,0,0,0.5); margin-bottom: 8px; }
+  .app-sub { color: rgba(255,255,255,0.4); font-size: 15px; margin-bottom: 40px; }
+
+  .form-card {
+    background: var(--cinza); border: 3px solid var(--amarelo);
+    border-radius: 16px; padding: 36px 32px;
+    box-shadow: 8px 8px 0 var(--amarelo);
+  }
+  .field { margin-bottom: 22px; }
+  .field label { display: block; font-size: 12px; font-weight: 900; color: rgba(255,255,255,0.45); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .field textarea, .field input, .field select {
+    width: 100%; background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.1); border-radius: 10px;
+    padding: 13px 16px; color: var(--branco); font-size: 15px;
+    font-family: 'Nunito', sans-serif; font-weight: 700;
+    outline: none; transition: border-color 0.2s; resize: none;
+    box-sizing: border-box;
+  }
+  .field textarea:focus, .field input:focus, .field select:focus { border-color: var(--amarelo); }
+  .field select option { background: var(--cinza); }
+  .fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .generate-btn {
+    width: 100%; padding: 20px; margin-top: 8px;
+    border: 4px solid var(--preto); border-radius: 12px;
+    background: var(--amarelo); color: var(--preto);
+    font-family: 'Bangers', cursive; font-size: 28px;
+    letter-spacing: 3px; cursor: pointer;
+    box-shadow: 6px 6px 0 var(--preto); transition: all 0.1s;
+  }
+  .generate-btn:hover { transform: translate(-3px,-3px); box-shadow: 9px 9px 0 var(--preto); }
+  .generate-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: 6px 6px 0 var(--preto); }
+
+  /* ── LOADING ── */
+  #loading { display: none; text-align: center; padding: 60px 0; }
+  #loading.show { display: block; }
+  .spinner { width: 60px; height: 60px; border: 4px solid rgba(255,215,0,0.2); border-top: 4px solid var(--amarelo); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 24px; }
+  .loading-title { font-family: 'Bangers', cursive; font-size: 32px; color: var(--amarelo); letter-spacing: 2px; margin-bottom: 8px; }
+  .loading-msg { color: rgba(255,255,255,0.4); font-size: 15px; margin-bottom: 28px; }
+  .progress-bar { width: 100%; max-width: 360px; margin: 0 auto; background: rgba(255,255,255,0.08); border-radius: 999px; height: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--amarelo); border-radius: 999px; transition: width 0.6s ease; }
+  .loading-warning { margin-top: 20px; font-size: 12px; color: rgba(255,255,255,0.2); }
+
+  /* ── RESULT ── */
+  #result { display: none; }
+  #result.show { display: block; }
+  .result-bar {
+    background: var(--verde); border: 3px solid var(--preto);
+    border-radius: 12px; padding: 14px 20px; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 12px;
+    font-weight: 800; font-size: 15px;
+  }
+  .result-actions { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .result-btn {
+    padding: 12px 24px; border-radius: 10px; border: 3px solid var(--preto);
+    font-family: 'Bangers', cursive; font-size: 18px; letter-spacing: 1px;
+    cursor: pointer; box-shadow: 4px 4px 0 var(--preto); transition: all 0.1s;
+  }
+  .result-btn:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--preto); }
+  .result-btn.yellow { background: var(--amarelo); color: var(--preto); }
+  .result-btn.dark { background: var(--preto); color: var(--amarelo); border-color: var(--amarelo); box-shadow: 4px 4px 0 var(--amarelo); }
+  .result-btn.dark:hover { box-shadow: 6px 6px 0 var(--amarelo); }
+
+  .preview-frame-wrap {
+    border: 5px solid var(--amarelo); border-radius: 16px;
+    overflow: hidden; box-shadow: 12px 12px 0 var(--amarelo);
+  }
+  .frame-bar {
+    background: var(--preto); padding: 10px 18px;
+    border-bottom: 3px solid var(--amarelo);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .frame-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .frame-label { font-family: 'Bangers', cursive; color: var(--amarelo); font-size: 14px; letter-spacing: 2px; margin-left: 8px; }
+  #preview-iframe { width: 100%; height: 70vh; min-height: 600px; border: none; display: block; background: #fff; }
+
+  .gen-error { background: rgba(239,68,68,0.1); border: 2px solid rgba(239,68,68,0.4); border-radius: 10px; padding: 14px 16px; margin-top: 16px; display: none; }
+  .gen-error.show { display: block; }
+  .gen-error-title { color: #fca5a5; font-size: 14px; font-weight: 900; margin-bottom: 6px; }
+  .gen-error-detail { color: rgba(255,255,255,0.3); font-size: 11px; font-family: monospace; word-break: break-all; line-height: 1.6; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .fields-row { grid-template-columns: 1fr; }
+    .result-actions { flex-direction: column; }
+    .form-card { padding: 24px 20px; }
+    .login-box { padding: 36px 24px; margin: 20px; }
+    .price-card { padding: 36px 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ SITE PÚBLICO ══════════════════════════════════════════════════════════ -->
+<div id="site">
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="logo">Carrossel<span>Lab</span></a>
+    <button class="nav-btn" onclick="abrirLogin()">🔐 ENTRAR</button>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">✦ Powered by IA · Estilo Gibi ✦</div>
+    <h1>GERE CARROSSÉIS<br><span>ESTILO GIBI</span><br>COM IA</h1>
+    <p>Digite o tema, receba o carrossel pronto em segundos. Narrativa, diálogos, design e CTA — tudo automático.</p>
+    <div class="hero-btns">
+      <a href="#preco" class="btn-primary">💥 QUERO ASSINAR — R$99/MÊS</a>
+      <button class="btn-secondary" onclick="abrirLogin()">Já sou assinante</button>
+    </div>
+    <div class="hero-proof">
+      <div class="proof-item"><div class="proof-dot"></div>Slides 1080×1350px</div>
+      <div class="proof-item"><div class="proof-dot"></div>Estilo gibi/HQ</div>
+      <div class="proof-item"><div class="proof-dot"></div>CTA que converte</div>
+      <div class="proof-item"><div class="proof-dot"></div>Pronto em 60 segundos</div>
+    </div>
+  </section>
+
+  <!-- PREVIEW DE SLIDES -->
+  <section class="preview-section">
+    <div class="section-label">✦ Exemplo de resultado</div>
+    <h2 class="section-title">ASSIM FICA SEU CARROSSEL</h2>
+    <div class="slides-row">
+      <!-- Slide 1 -->
+      <div class="slide-thumb" style="background:#FFD700">
+        <div class="th"><span>CarrosselLab</span><span>1/7</span></div>
+        <div class="body">
+          <div class="em">😱</div>
+          <div class="bb">PAGUEI R$320 PRA DESENTUPIR O BANHEIRO EM 10 MIN...</div>
+        </div>
+      </div>
+      <!-- Slide 2 -->
+      <div class="slide-thumb" style="background:#009C3B">
+        <div class="th"><span>CarrosselLab</span><span>2/7</span></div>
+        <div class="body">
+          <div class="em">🤦</div>
+          <div class="bb">CARA... EU NEM SEI ONDE FICA O REGISTRO GERAL DA MINHA CASA.</div>
+        </div>
+      </div>
+      <!-- Slide 3 -->
+      <div class="slide-thumb" style="background:#1a1a2e">
+        <div class="th"><span>CarrosselLab</span><span>3/7</span></div>
+        <div class="body">
+          <div class="em">💸</div>
+          <div class="bb" style="color:#000">E NÃO É SÓ ISSO... R$2.600 POR ANO SEM PRECISAR.</div>
+        </div>
+      </div>
+      <!-- Slide 4 -->
+      <div class="slide-thumb" style="background:#FFD700">
+        <div class="th"><span>CarrosselLab</span><span>4/7</span></div>
+        <div class="body">
+          <div class="em">💡</div>
+          <div class="bb">ATÉ QUE EU ENCONTREI O MANUAL HOMEM DA CASA...</div>
+        </div>
+      </div>
+      <!-- Slide 5 -->
+      <div class="slide-thumb" style="background:#009C3B">
+        <div class="th"><span>CarrosselLab</span><span>5/7</span></div>
+        <div class="body">
+          <div class="em">💪</div>
+          <div class="bb">12 REPAROS FEITOS. ECONOMIA DE R$2.800 EM 3 MESES!</div>
+        </div>
+      </div>
+      <!-- Slide 6 -->
+      <div class="slide-thumb" style="background:#FFD700">
+        <div class="th"><span>CarrosselLab</span><span>6/7</span></div>
+        <div class="body">
+          <div class="em">🏆</div>
+          <div class="bb">QUANDO CONSERTEI O ENCANAMENTO... EU VIREI OUTRO HOMEM.</div>
+        </div>
+      </div>
+      <!-- Slide 7 CTA -->
+      <div class="slide-thumb" style="background:#000">
+        <div class="th"><span>CarrosselLab</span><span>7/7</span></div>
+        <div class="body" style="gap:6px">
+          <div style="color:#fff;font-family:'Bangers',cursive;font-size:11px;letter-spacing:1px;text-align:center">SE QUER PARAR DE DEPENDER, COMENTA:</div>
+          <div style="font-family:'Bangers',cursive;font-size:36px;color:#FFD700;text-shadow:2px 2px 0 #000;letter-spacing:3px">REPARO</div>
+          <div style="color:rgba(255,255,255,0.5);font-size:11px">👇 RECEBA NO DIRECT</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-section">
+    <div style="text-align:center">
+      <div class="section-label">✦ Simples assim</div>
+      <h2 class="section-title">3 PASSOS. 60 SEGUNDOS.</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <h3>DESCREVA SEU PRODUTO</h3>
+        <p>Fala o que seu produto faz, a palavra-chave do CTA e o nome da sua marca. Simples assim.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <h3>A IA CRIA A HISTÓRIA</h3>
+        <p>Em 60 segundos a IA gera narrativa, diálogos, design estilo gibi e CTA — tudo pronto.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <h3>BAIXE E PUBLIQUE</h3>
+        <p>Baixe o HTML, abra no Chrome, tire print de cada slide e poste direto no Instagram.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICE -->
+  <section class="price-section" id="preco">
+    <div class="section-label">✦ Plano único</div>
+    <h2 class="section-title">SIMPLES E SEM FRESCURA</h2>
+    <div class="price-card">
+      <div style="font-family:'Bangers',cursive;font-size:18px;letter-spacing:3px;color:rgba(255,255,255,0.4);margin-bottom:8px">CARROSSELLAB PRO</div>
+      <div class="price-tag"><span>R$</span>99<small>/mês</small></div>
+      <ul class="price-features">
+        <li>Gibis ilimitados todo mês</li>
+        <li>Slides 1080×1350px (formato Instagram)</li>
+        <li>Narrativa com IA em 60 segundos</li>
+        <li>Diálogos reais e personalizados</li>
+        <li>CTA com keyword no último slide</li>
+        <li>Legenda pronta com hashtags</li>
+        <li>Download em HTML</li>
+      </ul>
+      <a href="SEU_LINK_KIRVANO_AQUI" target="_blank" class="btn-primary" style="display:block;text-align:center;font-size:22px">
+        💥 ASSINAR AGORA
+      </a>
+      <p style="margin-top:14px;font-size:12px;color:rgba(255,255,255,0.25)">Pagamento seguro via Kirvano · Cancele quando quiser</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq-section">
+    <div style="text-align:center;margin-bottom:48px">
+      <div class="section-label">✦ Dúvidas</div>
+      <h2 class="section-title">PERGUNTAS FREQUENTES</h2>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Como acesso depois de assinar? <span>+</span></div>
+      <div class="faq-a">Após o pagamento na Kirvano, você recebe por email a senha de acesso. Entre no site, clique em "Já sou assinante" e use essa senha para acessar o gerador.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Precisa instalar alguma coisa? <span>+</span></div>
+      <div class="faq-a">Não! Tudo funciona direto no navegador. Você acessa o site, gera o carrossel e baixa o HTML. Para fazer os prints, é só abrir no Chrome.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Funciona para qualquer nicho? <span>+</span></div>
+      <div class="faq-a">Sim! A IA adapta a narrativa e os diálogos para o tema que você descrever — fitness, marketing, educação, imóveis, gastronomia, qualquer nicho.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Posso cancelar quando quiser? <span>+</span></div>
+      <div class="faq-a">Sim, sem multa e sem burocracia. Cancele direto na Kirvano quando quiser.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Quanto tempo leva pra gerar um gibi? <span>+</span></div>
+      <div class="faq-a">Entre 30 e 60 segundos. A IA escreve todos os diálogos, monta o design e entrega o HTML pronto pra você baixar.</div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section style="padding:80px 24px;text-align:center;background:var(--cinza)">
+    <div class="section-label">✦ Bora começar</div>
+    <h2 class="section-title" style="margin-bottom:32px">SEU PRÓXIMO CARROSSEL<br>COMEÇA AGORA</h2>
+    <a href="#preco" class="btn-primary" style="font-size:24px">💥 ASSINAR POR R$99/MÊS</a>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <a href="#" class="logo">Carrossel<span>Lab</span></a>
+    <p>© 2025 CarrosselLab · Todos os direitos reservados</p>
+    <p style="margin-top:6px">Dúvidas? <a href="mailto:contato@carrossellab.com" style="color:var(--amarelo)">contato@carrossellab.com</a></p>
+  </footer>
+
+</div><!-- /#site -->
+
+<!-- ══ LOGIN OVERLAY ═════════════════════════════════════════════════════════ -->
+<div id="login-overlay">
+  <div class="login-box">
+    <button class="login-close" onclick="fecharLogin()">×</button>
+    <h2>💥 ENTRAR</h2>
+    <p>Digite sua senha de acesso recebida por email após a assinatura.</p>
+    <div id="login-error" class="login-error">❌ Senha incorreta. Tente novamente.</div>
+    <input type="password" id="senha-input" class="login-input" placeholder="••••••••" maxlength="30"
+      onkeydown="if(event.key==='Enter')fazerLogin()"
+    />
+    <button class="login-btn" onclick="fazerLogin()">🔐 ACESSAR</button>
+    <p class="login-hint">Ainda não é assinante? <a href="#preco" onclick="fecharLogin()">Assine aqui por R$99/mês →</a></p>
+  </div>
+</div>
+
+<!-- ══ ÁREA DO ASSINANTE ══════════════════════════════════════════════════════ -->
+<div id="app">
+
+  <div class="app-header">
+    <div class="app-logo">💥 CarrosselLab</div>
+    <button class="app-logout" onclick="sair()">SAIR</button>
+  </div>
+
+  <div class="app-body">
+    <div class="app-title">GERAR GIBI</div>
+    <div class="app-sub">Preencha abaixo e a IA cria seu carrossel em até 60 segundos.</div>
+
+    <!-- FORM -->
+    <div id="form-section">
+      <div class="form-card">
+        <div class="field">
+          <label>O que seu produto faz? *</label>
+          <textarea id="f-produto" rows="4"
+            placeholder="Ex: É um manual digital que ensina homens a fazer reparos em casa — elétrica, encanamento, ferramentas — sem precisar chamar técnico, economizando até R$2.600 por ano."
+          ></textarea>
+        </div>
+        <div class="fields-row">
+          <div class="field">
+            <label>Palavra-chave do CTA *</label>
+            <input type="text" id="f-keyword" placeholder="Ex: REPARO" style="text-transform:uppercase;letter-spacing:3px;font-family:'Bangers',cursive;font-size:20px" />
+          </div>
+          <div class="field">
+            <label>Benefício do CTA</label>
+            <input type="text" id="f-beneficio" placeholder="Ex: guia gratuito" />
+          </div>
+        </div>
+        <div class="fields-row">
+          <div class="field">
+            <label>Nome da marca</label>
+            <input type="text" id="f-marca" placeholder="Ex: Manual do Lar" />
+          </div>
+          <div class="field">
+            <label>@ Instagram</label>
+            <input type="text" id="f-handle" placeholder="seuperfil" />
+          </div>
+        </div>
+
+        <div class="gen-error" id="gen-error">
+          <div class="gen-error-title">⚠️ Erro ao gerar</div>
+          <div class="gen-error-detail" id="gen-error-detail"></div>
+        </div>
+
+        <button class="generate-btn" onclick="gerarGibi()">💥 GERAR GIBI COM IA</button>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading">
+      <div class="spinner"></div>
+      <div class="loading-title">DESENHANDO SEU GIBI...</div>
+      <div class="loading-msg" id="loading-msg">🎨 Criando personagens...</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:10%"></div></div>
+      <div class="loading-warning">Pode levar até 60 segundos. Não feche a página.</div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result">
+      <div class="result-bar">✅ Gibi gerado com sucesso!</div>
+      <div class="result-actions">
+        <button class="result-btn yellow" onclick="downloadHtml()">⬇ BAIXAR HTML</button>
+        <button class="result-btn dark" onclick="voltarForm()">+ NOVO GIBI</button>
+      </div>
+      <div class="preview-frame-wrap">
+        <div class="frame-bar">
+          <div class="frame-dot" style="background:#ef4444"></div>
+          <div class="frame-dot" style="background:#f59e0b"></div>
+          <div class="frame-dot" style="background:#22c55e"></div>
+          <span class="frame-label">PREVIEW DO CARROSSEL</span>
+        </div>
+        <iframe id="preview-iframe" title="Gibi Preview" sandbox="allow-scripts allow-same-origin"></iframe>
+      </div>
+      <p style="text-align:center;margin-top:16px;font-size:13px;color:rgba(255,255,255,0.25)">
+        Baixe o HTML → Abra no Chrome → Print de cada slide (1080×1350px)
+      </p>
+    </div>
+
+  </div><!-- /.app-body -->
+</div><!-- /#app -->
+
+<script>
+// ── SENHA ──────────────────────────────────────────────────────────────────
+// TROQUE A SENHA ABAIXO PELA QUE VOCÊ DEFINIR E ENVIAR AOS ASSINANTES
+// Você pode mudar mensalmente para controlar acesso
+const SENHA_CORRETA = "carrossellab2025";
+
+// ── LOGIN ──────────────────────────────────────────────────────────────────
+function abrirLogin() {
+  document.getElementById('login-overlay').classList.add('show');
+  setTimeout(() => document.getElementById('senha-input').focus(), 100);
+}
+function fecharLogin() {
+  document.getElementById('login-overlay').classList.remove('show');
+}
+function fazerLogin() {
+  const s = document.getElementById('senha-input').value.trim().toLowerCase();
+  const err = document.getElementById('login-error');
+  if (s === SENHA_CORRETA) {
+    err.classList.remove('show');
+    document.getElementById('login-overlay').classList.remove('show');
+    document.getElementById('site').style.display = 'none';
+    document.getElementById('app').classList.add('show');
+    sessionStorage.setItem('cl_auth', '1');
+  } else {
+    err.classList.add('show');
+    document.getElementById('senha-input').value = '';
+    document.getElementById('senha-input').focus();
+  }
+}
+function sair() {
+  sessionStorage.removeItem('cl_auth');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('site').style.display = '';
+}
+
+// Auto-login se sessão ativa
+if (sessionStorage.getItem('cl_auth') === '1') {
+  document.getElementById('site').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+}
+
+// ── FAQ ────────────────────────────────────────────────────────────────────
+function toggleFaq(el) { el.classList.toggle('open'); }
+
+// ── GERADOR ────────────────────────────────────────────────────────────────
+let htmlGerado = '';
+
+function buildPrompt(produto, keyword, beneficio, marca, handle) {
+  return `Você é especialista em carrosséis virais estilo GIBI/HQ para Instagram.
+
+PRODUTO: ${produto}
+CTA KEYWORD: "${keyword}"
+BENEFÍCIO CTA: "${beneficio || 'material exclusivo'}"
+MARCA: ${marca || 'Minha Marca'} · @${handle || 'minhamarca'}
+
+Crie um HTML COMPLETO com 7 slides estilo gibi (1080x1350px cada).
+
+NARRATIVA (baseada no produto acima):
+Slide 1 - GANCHO: Personagem chocado com problema/gasto que o produto resolve
+Slide 2 - DOR: Amigo reage com ironia, dor revelada com detalhe
+Slide 3 - AGRAVAMENTO: Consequências piores. "E não é só isso..."
+Slide 4 - VIRADA: Descoberta da solução
+Slide 5 - BENEFÍCIO: Resultado concreto com número
+Slide 6 - CONQUISTA: Alívio/orgulho, resultado final
+Slide 7 - CTA: Fundo preto, "${keyword}" em 160px amarelo
+
+RETORNE APENAS o HTML completo. Comece com <!DOCTYPE html> e termine com </html>. Sem nenhum texto antes ou depois. Sem markdown.
+
+CSS obrigatório para cada slide:
+- .slide: width:1080px; height:1350px; position:relative; overflow:hidden; border:10px solid #000; margin:0 auto 16px; display:flex; flex-direction:column; font-family:'Bangers',cursive;
+- Halftone: div absoluta com radial-gradient(circle,#000 1px,transparent 1px), background-size:18px 18px, opacity:0.07
+- Header: background:#000; color:#FFD700; font-size:26px; padding:14px 28px; display:flex; justify-content:space-between; letter-spacing:2px;
+- Conteúdo: flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 60px; gap:40px;
+- Emoji: font-size:200px; text-align:center;
+- Balão: background:#fff; border:6px solid #000; border-radius:30px; padding:32px 44px; font-size:54px; line-height:1.2; color:#000; text-transform:uppercase; box-shadow:7px 7px 0 #000; max-width:90%;
+- Cauda do balão: usar ::after e ::before com border tricks CSS (triângulo)
+- Nav dots: position:absolute; bottom:0; left:0; right:0; background:#000; display:flex; justify-content:center; gap:10px; padding:16px; z-index:2;
+- Dot ativo: background:#FFD700; width:32px; border-radius:6px; height:12px;
+- Dot inativo: background:rgba(255,255,255,0.3); width:12px; height:12px; border-radius:50%;
+
+FUNDOS por slide: #FFD700 → #009C3B → #fff → #1a1a2e → #FFD700 → #009C3B → #000
+
+Slide 7 CTA obrigatório: fundo #000, texto "SE QUER [BENEFÍCIO], COMENTA:" branco 50px, keyword "${keyword}" em 160px #FFD700 com text-shadow, "👇 E RECEBA NO DIRECT" branco 38px.
+
+Diálogos devem ser REAIS, específicos ao produto, brasileiros, com humor seco e dor genuína.
+Inclua Google Fonts para Bangers no <head>.
+Após os 7 slides, inclua div.legenda com background:#1a1a1a, padding:40px, border:3px solid #FFD700 com a legenda completa pronta para copiar.`;
+}
+
+async function gerarGibi() {
+  const produto = document.getElementById('f-produto').value.trim();
+  const keyword = document.getElementById('f-keyword').value.trim().toUpperCase();
+  const beneficio = document.getElementById('f-beneficio').value.trim();
+  const marca = document.getElementById('f-marca').value.trim();
+  const handle = document.getElementById('f-handle').value.trim();
+
+  if (!produto) { alert('Descreva o que seu produto faz!'); return; }
+  if (!keyword) { alert('Digite a palavra-chave do CTA!'); return; }
+
+  document.getElementById('gen-error').classList.remove('show');
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('loading').classList.add('show');
+
+  const msgs = [
+    [25, '💬 Escrevendo os diálogos...'],
+    [45, '🎭 Montando a narrativa...'],
+    [65, '🖼️ Desenhando os painéis...'],
+    [82, '⚡ Aplicando estilo gibi...'],
+    [93, '✅ Finalizando CTA...'],
+  ];
+  let idx = 0;
+  const iv = setInterval(() => {
+    if (idx < msgs.length) {
+      document.getElementById('progress-fill').style.width = msgs[idx][0] + '%';
+      document.getElementById('loading-msg').textContent = msgs[idx][1];
+      idx++;
+    }
+  }, 5000);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 16000,
+        messages: [{ role: 'user', content: buildPrompt(produto, keyword, beneficio, marca, handle) }],
+      }),
+    });
+
+    clearInterval(iv);
+    const rawText = await res.text();
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 300)}`);
+
+    let data;
+    try { data = JSON.parse(rawText); }
+    catch (e) { throw new Error(`Parse error: ${rawText.slice(0, 200)}`); }
+
+    if (data.error) throw new Error(`API: ${data.error.message}`);
+    if (!data.content) throw new Error(`Sem content: ${JSON.stringify(data).slice(0, 200)}`);
+
+    const fullText = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const html = fullText.replace(/^```html\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+
+    if (html.length < 300) throw new Error(`HTML muito curto (${html.length} chars)`);
+
+    htmlGerado = html;
+    document.getElementById('progress-fill').style.width = '100%';
+    document.getElementById('loading-msg').textContent = '🎉 Gibi pronto!';
+
+    setTimeout(() => {
+      document.getElementById('loading').classList.remove('show');
+      document.getElementById('result').classList.add('show');
+      const iframe = document.getElementById('preview-iframe');
+      const doc = iframe.contentDocument;
+      doc.open(); doc.write(html); doc.close();
+    }, 600);
+
+  } catch (e) {
+    clearInterval(iv);
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('form-section').style.display = '';
+    const errBox = document.getElementById('gen-error');
+    errBox.classList.add('show');
+    document.getElementById('gen-error-detail').textContent = e.message;
+    document.getElementById('form-section').scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+function downloadHtml() {
+  if (!htmlGerado) return;
+  const a = document.createElement('a');
+  const keyword = document.getElementById('f-keyword').value || 'gibi';
+  a.href = URL.createObjectURL(new Blob([htmlGerado], { type: 'text/html' }));
+  a.download = `carrossel-${keyword.toLowerCase()}.html`;
+  a.click();
+}
+
+function voltarForm() {
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('form-section').style.display = '';
+  document.getElementById('progress-fill').style.width = '10%';
+  htmlGerado = '';
+}
+</script>
+</body>
+</html>
